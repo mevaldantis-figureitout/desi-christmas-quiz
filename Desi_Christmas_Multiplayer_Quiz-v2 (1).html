@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desi Christmas in Belgium — Live Multiplayer Quiz (v2)</title>
+  <!-- Real QR Code library (works when online) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #111625;
+      --card-bg: #1c243b;
+      --card-soft: #263150;
+      --accent-red: #e21b3c;
+      --accent-blue: #1368ce;
+      --accent-yellow: #d89e00;
+      --accent-green: #26890c;
+      --gold: #f6c945;
+      --text-main: #ffffff;
+      --text-muted: #b8c4e0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #283661 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 1160px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hidden { display: none !important; }
+    .mode-switch {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #111625;
+      border-color: var(--gold);
+    }
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card-soft);
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(246,201,69,0.15);
+      color: var(--gold);
+      border: 1px solid rgba(246,201,69,0.4);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; margin-bottom: 12px; }
+    p.muted { color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+    .pin-box {
+      background: #101524;
+      border: 2px dashed rgba(246,201,69,0.5);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .pin-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .pin-code { font-size: 2.6rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold); }
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      color: #111625;
+      padding: 18px;
+      border-radius: 14px;
+    }
+    #qrContainer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 220px;
+      min-height: 220px;
+    }
+    #qrContainer img, #qrContainer canvas {
+      display: block;
+      max-width: 220px;
+      height: auto;
+    }
+    .join-url {
+      font-size: 0.82rem;
+      word-break: break-all;
+      text-align: center;
+      color: #334155;
+      max-width: 260px;
+    }
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 18px;
+      min-height: 48px;
+    }
+    .player-chip {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(135deg, #e21b3c, #b91430); color: #fff; }
+    .btn-gold { background: var(--gold); color: #111625; }
+    .btn-ghost { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn-exit {
+      background: rgba(226, 27, 60, 0.22);
+      color: #ff8fa3;
+      border: 1px solid rgba(226, 27, 60, 0.55);
+    }
+    .btn-exit:hover {
+      background: rgba(226, 27, 60, 0.4);
+      color: #fff;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #101524;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .timer-circle {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: #101524; border: 4px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; font-weight: 800;
+    }
+    .question-box {
+      background: rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 26px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: clamp(1.35rem, 2.8vw, 2rem);
+      font-weight: 700;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 680px) { .options-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      padding: 20px;
+      border-radius: 14px;
+      border: 3px solid transparent;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .opt-0 { background: var(--accent-red); }
+    .opt-1 { background: var(--accent-blue); }
+    .opt-2 { background: var(--accent-yellow); }
+    .opt-3 { background: var(--accent-green); }
+    .options-grid.revealed .opt-btn:not(.correct) { opacity: 0.3; }
+    .options-grid.revealed .opt-btn.correct { border-color: #fff; box-shadow: 0 0 24px rgba(255,255,255,0.45); }
+    .leaderboard {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.07);
+      font-weight: 700;
+    }
+    .notice {
+      font-size: 0.88rem;
+      color: var(--gold);
+      background: rgba(246,201,69,0.12);
+      border: 1px solid rgba(246,201,69,0.3);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .qr-fallback-msg {
+      font-size: 0.85rem;
+      color: #b91c1c;
+      text-align: center;
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="mode-switch">
+      <button class="tab-btn active" id="tabHost" onclick="switchTab('host')">Host Screen (TV / Projector)</button>
+      <button class="tab-btn" id="tabPlayer" onclick="switchTab('player')">Player Login (Phone / Tablet)</button>
+    </div>
+
+    <!-- HOST VIEW -->
+    <section id="hostView">
+      <div id="hostLobby">
+        <div class="lobby-grid">
+          <div class="panel">
+            <div class="badge">🎄 Live Party Quiz • 48 Questions</div>
+            <h1>Desi Christmas in Belgium</h1>
+            <p class="muted">Have guests scan the QR code (or enter the Game PIN on the Player tab) to log in before you start.</p>
+            <div class="pin-box">
+              <div class="pin-label">Game PIN</div>
+              <div class="pin-code" id="hostPin">------</div>
+            </div>
+            <div class="row" style="margin-bottom: 12px;">
+              <button class="btn btn-ghost" onclick="newRoomPin()">New PIN</button>
+              <button class="btn btn-ghost" onclick="addDemoPlayer()">+ Add Test Player</button>
+              <button class="btn btn-primary" onclick="startHostGame()">Start Game</button>
+            </div>
+            <h2>Joined Players (<span id="playerCount">0</span>)</h2>
+            <div class="players-list" id="playersList"></div>
+            <div class="notice">
+              <strong>QR note:</strong> When opened from a local file (<code>file://</code>), phones can't browse your computer's hard drive. Upload this HTML file to a free static host (e.g., GitHub Pages or Netlify) so the QR code opens a real web URL on guests' phones.
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Scan to Join</h2>
+            <div class="qr-wrap">
+              <div id="qrContainer"></div>
+              <div class="join-url" id="joinUrlText"></div>
+              <button class="btn btn-gold" style="padding:8px 14px; font-size:0.85rem;" onclick="copyJoinLink()">Copy Join Link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hostGame" class="hidden">
+        <div class="top-bar">
+          <div class="row">
+            <div class="badge" style="margin:0;" id="hostQCounter">Question 1 / 48</div>
+            <button class="btn btn-exit" onclick="exitHostToLobby()">✕ Exit to Lobby</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-ghost" onclick="toggleHostPause()" id="hostPauseBtn">Pause</button>
+            <button class="btn btn-gold" onclick="hostReveal()">Reveal Answer</button>
+            <button class="btn btn-primary" onclick="hostNext()">Next →</button>
+            <div class="timer-circle" id="hostTimer">20</div>
+          </div>
+        </div>
+        <div class="question-box" id="hostQuestionText"></div>
+        <div class="options-grid" id="hostOptions"></div>
+        <div class="panel">
+          <h2>Live Leaderboard (<span id="answerTally">0</span> answered)</h2>
+          <div class="leaderboard" id="hostLeaderboard"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER LOGIN & CONTROLLER VIEW -->
+    <section id="playerView" class="hidden">
+      <div id="playerLoginCard" class="panel" style="max-width: 500px; margin: 0 auto;">
+        <div class="badge">Player Login</div>
+        <h2>Join Desi Christmas Quiz</h2>
+        <p class="muted">Enter the Game PIN shown on the host screen and your name.</p>
+        <label>Game PIN</label>
+        <input id="playerPinInput" type="text" maxlength="6" placeholder="e.g. 482910" />
+        <label>Nickname</label>
+        <input id="playerNameInput" type="text" maxlength="24" placeholder="Your name" />
+        <button class="btn btn-primary" style="width:100%;" onclick="playerLogin()">Log In & Join</button>
+        <div id="playerLoginStatus" class="notice hidden"></div>
+      </div>
+
+      <div id="playerGameCard" class="panel hidden" style="max-width: 680px; margin: 0 auto;">
+        <div class="top-bar">
+          <div>Logged in as <strong id="playerBadgeName"></strong></div>
+          <div class="row">
+            <div>Score: <strong id="playerBadgeScore">0</strong></div>
+            <button class="btn btn-exit" style="padding:8px 14px; font-size:0.9rem;" onclick="exitPlayer()">✕ Exit Game</button>
+          </div>
+        </div>
+        <div class="question-box" id="playerStatusText">Waiting for host to start...</div>
+        <div class="options-grid" id="playerOptions"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const QUESTIONS = [{"no": 1, "question": "What is Santa Claus often called in Hindi?", "options": ["Christmas Baba", "Laddoo Uncle", "Thanda Singh", "Sardi Kumar"], "time": 20, "correct": 0}, {"no": 2, "question": "Christmas is called 'Bada Din' in Hindi. What does that literally mean?", "options": ["Holy night", "Big day", "Cold day", "Cake day"], "time": 20, "correct": 1}, {"no": 3, "question": "Which layered coconut-milk dessert is a Goan Christmas classic?", "options": ["Rasmalai", "Mysore pak", "Bebinca", "Sandesh"], "time": 20, "correct": 2}, {"no": 4, "question": "Which Kolkata street is famous for its Christmas lights?", "options": ["Marine Drive", "Brigade Road", "Chandni Chowk", "Park Street"], "time": 20, "correct": 3}, {"no": 5, "question": "Which Indian state has the highest share of Christians (2011 census)?", "options": ["Goa", "Nagaland", "Kerala", "Punjab"], "time": 20, "correct": 1}, {"no": 6, "question": "Which Indian sweet goes into a traditional Allahabadi Christmas cake?", "options": ["Petha", "Jalebi", "Gulab jamun", "Soan papdi"], "time": 20, "correct": 0}, {"no": 7, "question": "When do most Belgian kids get their presents from Sinterklaas?", "options": ["1 December", "25 December", "6 December", "6 January"], "time": 20, "correct": 2}, {"no": 8, "question": "According to tradition, Sinterklaas arrives in Belgium by boat from...", "options": ["The North Pole", "Finland", "Turkey", "Spain"], "time": 20, "correct": 3}, {"no": 9, "question": "Which Belgian Christmas bread is shaped like baby Jesus in swaddling?", "options": ["Cougnou", "Craquelin", "Cramique", "Pistolet"], "time": 20, "correct": 0}, {"no": 10, "question": "Many Indian families in Antwerp's diamond trade have roots in which state?", "options": ["Kerala", "Gujarat", "Bihar", "Assam"], "time": 20, "correct": 1}, {"no": 11, "question": "Which spice is in both speculoos and many masala chais?", "options": ["Turmeric", "Mustard seed", "Cinnamon", "Cumin"], "time": 20, "correct": 2}, {"no": 12, "question": "Vegetarians, beware! What are traditional Belgian fries cooked in?", "options": ["Coconut oil", "Olive oil", "Ghee", "Beef fat"], "time": 20, "correct": 3}, {"no": 13, "question": "How do you say 'Merry Christmas' in Dutch?", "options": ["God jul", "Vrolijk kerstfeest", "Frohe Weihnachten", "Feliz Navidad"], "time": 10, "correct": 1}, {"no": 14, "question": "It's midnight on Christmas in Brussels. What time is it for the family in India?", "options": ["4:30 am", "3:30 am", "5:30 am", "7:30 pm"], "time": 20, "correct": 0}, {"no": 15, "question": "Which Bollywood superstar celebrates his birthday 2 days after Christmas?", "options": ["Shah Rukh Khan", "Aamir Khan", "Salman Khan", "Hrithik Roshan"], "time": 20, "correct": 2}, {"no": 16, "question": "Which Indian Prime Minister was born on Christmas Day?", "options": ["Rajiv Gandhi", "Manmohan Singh", "Indira Gandhi", "Atal Bihari Vajpayee"], "time": 20, "correct": 3}, {"no": 17, "question": "Which Indian city does Belgium's own Tintin visit in 'Tintin in Tibet'?", "options": ["New Delhi", "Chennai", "Jaipur", "Hyderabad"], "time": 20, "correct": 0}, {"no": 18, "question": "Which instrument is named after its Belgian inventor?", "options": ["Trombone", "Saxophone", "Harmonium", "Clarinet"], "time": 20, "correct": 1}, {"no": 19, "question": "How many costumes does Brussels' little peeing statue, Manneken Pis, have?", "options": ["None, he's always naked", "About 12", "About 100", "More than 1,000"], "time": 20, "correct": 3}, {"no": 20, "question": "Which game has its roots in ancient India?", "options": ["Chess", "Darts", "Dominoes", "Bowling"], "time": 20, "correct": 0}, {"no": 21, "question": "How many official time zones does India have?", "options": ["Three", "Two", "One", "Four"], "time": 10, "correct": 2}, {"no": 22, "question": "Near which Belgian city did thousands of Indian soldiers fight in World War I?", "options": ["Hasselt", "Ypres", "Namur", "Leuven"], "time": 20, "correct": 1}, {"no": 23, "question": "Belgium won the 2018 World Cup in India. In which sport?", "options": ["Cricket", "Kabaddi", "Badminton", "Men's hockey"], "time": 20, "correct": 3}, {"no": 24, "question": "Which Rajasthani city is called the Blue City?", "options": ["Jodhpur", "Jaipur", "Udaipur", "Bikaner"], "time": 20, "correct": 0}, {"no": 25, "question": "What completes the Rajasthani classic: dal, baati and...?", "options": ["Chutney", "Chaat", "Churma", "Cheese"], "time": 10, "correct": 2}, {"no": 26, "question": "What do Mumbai's famous dabbawalas deliver?", "options": ["Newspapers", "Lunch boxes", "Flowers", "Film scripts"], "time": 10, "correct": 1}, {"no": 27, "question": "How did England's king get Bombay in the 1600s?", "options": ["He won it at cards", "He bought it at auction", "He found it by accident", "As part of his wife's dowry"], "time": 20, "correct": 3}, {"no": 28, "question": "The Taj Mahal is in which Indian state?", "options": ["Uttar Pradesh", "Rajasthan", "Delhi", "Madhya Pradesh"], "time": 10, "correct": 0}, {"no": 29, "question": "Legend says which Lucknow kebab was made soft for a toothless nawab?", "options": ["Seekh", "Shami", "Galouti", "Reshmi"], "time": 20, "correct": 2}, {"no": 30, "question": "Which city was the capital of British India before Delhi?", "options": ["Mumbai", "Kolkata", "Chennai", "Agra"], "time": 20, "correct": 1}, {"no": 31, "question": "Old Delhi has a lane named after which food?", "options": ["Momos", "Samosas", "Biryani", "Parathas"], "time": 20, "correct": 3}, {"no": 32, "question": "What is Assam's harvest festival, full of dance and feasting, called?", "options": ["Onam", "Pongal", "Bihu", "Lohri"], "time": 20, "correct": 2}, {"no": 33, "question": "Which animal is the star of Assam's Kaziranga National Park?", "options": ["Asiatic lion", "One-horned rhino", "Snow leopard", "Camel"], "time": 20, "correct": 1}, {"no": 34, "question": "Assam is world-famous for which drink?", "options": ["Tea", "Coffee", "Lassi", "Belgian beer"], "time": 10, "correct": 0}, {"no": 35, "question": "What exactly is 'Big Ben' in London?", "options": ["The bell", "The clock face", "The tower architect", "The river boat"], "time": 20, "correct": 0}, {"no": 36, "question": "Where in London is the Koh-i-Noor diamond kept?", "options": ["Buckingham Palace", "British Museum", "Tower of London", "Madame Tussauds"], "time": 20, "correct": 2}, {"no": 37, "question": "Which Aamir Khan film has a love story that begins in Bruges?", "options": ["Dangal", "PK", "3 Idiots", "Ghajini"], "time": 20, "correct": 1}, {"no": 38, "question": "In 'Sholay', Gabbar asks 'Kitne aadmi the?' What's the answer?", "options": ["Ek", "Teen", "Pachaas", "Do"], "time": 10, "correct": 3}, {"no": 39, "question": "Which film ran for decades at Mumbai's Maratha Mandir cinema?", "options": ["Dilwale Dulhania Le Jayenge", "Lagaan", "Kuch Kuch Hota Hai", "Mughal-e-Azam"], "time": 20, "correct": 0}, {"no": 40, "question": "The real Saint Nicholas lived in what is now which country?", "options": ["Finland", "Turkey", "Belgium", "Russia"], "time": 20, "correct": 1}, {"no": 41, "question": "Which fast food is a Christmas tradition in Japan?", "options": ["Pizza", "Burgers", "Fries with mayo", "KFC fried chicken"], "time": 20, "correct": 3}, {"no": 42, "question": "Which country gives London a giant Christmas tree every year?", "options": ["Norway", "Canada", "Germany", "Switzerland"], "time": 20, "correct": 0}, {"no": 43, "question": "Male reindeer usually drop their antlers by Christmas. So Santa's team is probably...", "options": ["Wearing fake antlers", "Very young", "Female", "Actually moose"], "time": 20, "correct": 2}, {"no": 44, "question": "Where does the X in 'Xmas' come from?", "options": ["A kiss", "The Greek letter for Christ", "A crossed-out word", "The Roman number 10"], "time": 20, "correct": 1}, {"no": 45, "question": "Which Christmas song was played in space in 1965?", "options": ["Silent Night", "Last Christmas", "White Christmas", "Jingle Bells"], "time": 20, "correct": 3}, {"no": 46, "question": "You find a blue tin of Danish butter cookies at an Indian home. What's inside?", "options": ["Butter cookies", "Sewing kit", "Speculoos", "A Christmas gift"], "time": 10, "correct": 1}, {"no": 47, "question": "An uncle at the party says 'Chalo, we should go'. When does he really leave?", "options": ["Right away", "In 5 minutes", "After 90 minutes of goodbyes at the door", "He already left"], "time": 20, "correct": 2}, {"no": 48, "question": "What does a 'white Christmas' usually look like in Belgium?", "options": ["Deep snow", "Bright sunshine", "A snowstorm", "Grey sky, drizzle and mayo on the fries"], "time": 20, "correct": 3}];
+    const SHAPES = ["▲", "◆", "●", "■"];
+    const CHANNEL_NAME = "desi_christmas_quiz_v2";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    let state = {
+      pin: "",
+      phase: "lobby", // lobby | question | reveal | ended
+      qIndex: 0,
+      timeLeft: 20,
+      paused: false,
+      players: {},
+      updatedAt: Date.now()
+    };
+
+    let hostTimer = null;
+    let qrInstance = null;
+    let myPlayerId = localStorage.getItem("dc_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("dc_player_id", myPlayerId);
+
+    function renderRealQr(urlText) {
+      const container = document.getElementById("qrContainer");
+      container.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        qrInstance = new QRCode(container, {
+          text: urlText,
+          width: 210,
+          height: 210,
+          colorDark: "#111625",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        container.innerHTML = `<div class="qr-fallback-msg">QR library requires an internet connection to render. Use the Game PIN or copy the join link below.</div>`;
+      }
+    }
+
+    function copyJoinLink() {
+      const text = document.getElementById("joinUrlText").textContent;
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).then(() => alert("Join link copied!"));
+      } else {
+        alert(text);
+      }
+    }
+
+    function saveAndBroadcast() {
+      state.updatedAt = Date.now();
+      localStorage.setItem("dc_quiz_state_v2", JSON.stringify(state));
+      if (channel) channel.postMessage({ type: "STATE", state });
+      renderAll();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("dc_quiz_state_v2");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.pin) state = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function newRoomPin() {
+      clearInterval(hostTimer);
+      state.pin = String(Math.floor(100000 + Math.random() * 900000));
+      state.phase = "lobby";
+      state.qIndex = 0;
+      state.players = {};
+      document.getElementById("playerPinInput").value = state.pin;
+      updateJoinQr();
+      saveAndBroadcast();
+    }
+
+    function updateJoinQr() {
+      const base = window.location.href.split("#")[0].split("?")[0];
+      const joinUrl = `${base}?join=${state.pin}#player`;
+      document.getElementById("joinUrlText").textContent = joinUrl;
+      renderRealQr(joinUrl);
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabHost").classList.toggle("active", tab === "host");
+      document.getElementById("tabPlayer").classList.toggle("active", tab === "player");
+      document.getElementById("hostView").classList.toggle("hidden", tab !== "host");
+      document.getElementById("playerView").classList.toggle("hidden", tab !== "player");
+    }
+
+    function addDemoPlayer() {
+      const names = ["Aarav", "Meera", "Rohan", "Ananya", "Vikram", "Priya"];
+      const id = "demo_" + Math.random().toString(36).slice(2, 6);
+      state.players[id] = {
+        name: names[Object.keys(state.players).length % names.length] + " (Demo)",
+        score: 0,
+        lastAnswer: null,
+        lastCorrect: false
+      };
+      saveAndBroadcast();
+    }
+
+    function startHostGame() {
+      clearInterval(hostTimer);
+      state.phase = "question";
+      state.qIndex = 0;
+      state.paused = false;
+      Object.values(state.players).forEach(p => { p.lastAnswer = null; p.lastCorrect = false; });
+      startQuestionTimer();
+      saveAndBroadcast();
+    }
+
+    function exitHostToLobby() {
+      if (!confirm("Exit the current game and return to the lobby?")) return;
+      clearInterval(hostTimer);
+      state.phase = "lobby";
+      state.paused = false;
+      state.qIndex = 0;
+      saveAndBroadcast();
+    }
+
+    function exitPlayer() {
+      if (!confirm("Leave the game and return to the login screen?")) return;
+      delete state.players[myPlayerId];
+      document.getElementById("playerGameCard").classList.add("hidden");
+      document.getElementById("playerLoginCard").classList.remove("hidden");
+      saveAndBroadcast();
+    }
+
+    function startQuestionTimer() {
+      clearInterval(hostTimer);
+      const q = QUESTIONS[state.qIndex];
+      state.timeLeft = q.time || 20;
+      hostTimer = setInterval(() => {
+        if (state.paused || state.phase !== "question") return;
+        state.timeLeft--;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          hostReveal();
+        } else {
+          saveAndBroadcast();
+        }
+      }, 1000);
+    }
+
+    function toggleHostPause() {
+      state.paused = !state.paused;
+      saveAndBroadcast();
+    }
+
+    function hostReveal() {
+      clearInterval(hostTimer);
+      state.phase = "reveal";
+      saveAndBroadcast();
+    }
+
+    function hostNext() {
+      clearInterval(hostTimer);
+      if (state.qIndex < QUESTIONS.length - 1) {
+        state.qIndex++;
+        state.phase = "question";
+        state.paused = false;
+        Object.values(state.players).forEach(p => { p.lastAnswer = null; p.lastCorrect = false; });
+        startQuestionTimer();
+      } else {
+        state.phase = "ended";
+      }
+      saveAndBroadcast();
+    }
+
+    function playerLogin() {
+      const pin = document.getElementById("playerPinInput").value.trim();
+      const name = document.getElementById("playerNameInput").value.trim() || "Guest";
+      const statusEl = document.getElementById("playerLoginStatus");
+      if (pin !== state.pin) {
+        statusEl.textContent = `PIN mismatch. Current host PIN is ${state.pin}.`;
+        statusEl.classList.remove("hidden");
+        return;
+      }
+      statusEl.classList.add("hidden");
+      state.players[myPlayerId] = state.players[myPlayerId] || { score: 0 };
+      state.players[myPlayerId].name = name;
+      state.players[myPlayerId].lastAnswer = null;
+      saveAndBroadcast();
+      document.getElementById("playerLoginCard").classList.add("hidden");
+      document.getElementById("playerGameCard").classList.remove("hidden");
+    }
+
+    function submitAnswer(idx) {
+      if (state.phase !== "question") return;
+      const p = state.players[myPlayerId];
+      if (!p || p.lastAnswer !== null) return;
+      const q = QUESTIONS[state.qIndex];
+      const isCorrect = idx === q.correct;
+      p.lastAnswer = idx;
+      p.lastCorrect = isCorrect;
+      if (isCorrect) {
+        p.score += 500 + Math.max(0, state.timeLeft) * 25;
+      }
+      saveAndBroadcast();
+    }
+
+    function renderAll() {
+      document.getElementById("hostPin").textContent = state.pin;
+      const playersArr = Object.values(state.players).sort((a, b) => b.score - a.score);
+      document.getElementById("playerCount").textContent = playersArr.length;
+      document.getElementById("playersList").innerHTML = playersArr.length
+        ? playersArr.map(p => `<div class="player-chip">🎄 ${p.name}</div>`).join("")
+        : `<p class="muted">No players logged in yet.</p>`;
+
+      const inLobby = state.phase === "lobby";
+      document.getElementById("hostLobby").classList.toggle("hidden", !inLobby);
+      document.getElementById("hostGame").classList.toggle("hidden", inLobby);
+
+      const q = QUESTIONS[state.qIndex] || QUESTIONS[0];
+      if (!inLobby) {
+        document.getElementById("hostQCounter").textContent =
+          state.phase === "ended" ? "Game Complete!" : `Question ${state.qIndex + 1} / ${QUESTIONS.length}`;
+        document.getElementById("hostTimer").textContent = state.timeLeft;
+        document.getElementById("hostPauseBtn").textContent = state.paused ? "Resume" : "Pause";
+        document.getElementById("hostQuestionText").textContent =
+          state.phase === "ended" ? "🎉 Merry Christmas! Final standings below." : q.question;
+
+        const grid = document.getElementById("hostOptions");
+        grid.className = "options-grid" + (state.phase === "reveal" ? " revealed" : "");
+        grid.innerHTML = state.phase === "ended" ? "" : q.options.map((opt, idx) =>
+          `<div class="opt-btn opt-${idx} ${idx === q.correct ? "correct" : ""}">${SHAPES[idx]} ${opt}</div>`
+        ).join("");
+
+        const answeredCount = playersArr.filter(p => p.lastAnswer !== null).length;
+        document.getElementById("answerTally").textContent = answeredCount;
+        document.getElementById("hostLeaderboard").innerHTML = playersArr.map((p, i) =>
+          `<div class="lb-row"><span>#${i + 1} ${p.name}</span><span>${p.score} pts</span></div>`
+        ).join("") || `<div class="lb-row"><span>No players yet</span><span>0 pts</span></div>`;
+      }
+
+      const me = state.players[myPlayerId];
+      if (me) {
+        document.getElementById("playerBadgeName").textContent = me.name;
+        document.getElementById("playerBadgeScore").textContent = me.score;
+        const pStatus = document.getElementById("playerStatusText");
+        const pOpts = document.getElementById("playerOptions");
+        if (state.phase === "lobby") {
+          pStatus.textContent = "You're logged in! Waiting for the host to start...";
+          pOpts.innerHTML = "";
+        } else if (state.phase === "question") {
+          pStatus.textContent = me.lastAnswer !== null
+            ? `Answer locked in (${SHAPES[me.lastAnswer]}). Waiting for reveal...`
+            : `Q${state.qIndex + 1}: Tap your answer! (${state.timeLeft}s)`;
+          pOpts.innerHTML = q.options.map((opt, idx) =>
+            `<button class="opt-btn opt-${idx}" onclick="submitAnswer(${idx})" ${me.lastAnswer !== null ? "disabled" : ""}>${SHAPES[idx]} ${opt}</button>`
+          ).join("");
+        } else if (state.phase === "reveal") {
+          pStatus.textContent = me.lastCorrect ? "✅ Correct! Nice job!" : "❌ Not quite — watch the host screen!";
+          pOpts.innerHTML = "";
+        } else {
+          pStatus.textContent = `🎉 Final Score: ${me.score} pts`;
+          pOpts.innerHTML = "";
+        }
+      }
+    }
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "STATE") {
+          state = ev.data.state;
+          renderAll();
+        }
+      };
+    }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === "dc_quiz_state_v2" && ev.newValue) {
+        state = JSON.parse(ev.newValue);
+        renderAll();
+      }
+    });
+
+    loadState();
+    if (!state.pin) {
+      newRoomPin();
+    } else {
+      document.getElementById("playerPinInput").value = state.pin;
+      updateJoinQr();
+      renderAll();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("join")) {
+      document.getElementById("playerPinInput").value = params.get("join");
+      switchTab("player");
+    } else if (window.location.hash === "#player") {
+      switchTab("player");
+    }
+  </script>
+</body>
+</html>
